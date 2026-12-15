@@ -2,68 +2,68 @@
 name: Build MMEB Asset Reader
 
 on:
-workflow_dispatch:
-push:
-paths:
-- 'MMEBAssetReader-alpha01-source.zip'
-- '.github/workflows/android.yml'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'MMEBAssetReader-alpha01-source.zip'
+      - '.github/workflows/android.yml'
 
 jobs:
-build:
-runs-on: ubuntu-latest
-steps:
-- name: Checkout
-uses: actions/checkout@v4
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  - name: Setup Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v4
-    with:
-      accept-android-sdk-licenses: true
-      log-accepted-android-sdk-licenses: false
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
 
-  - name: Extract source
-    run: unzip MMEBAssetReader-alpha01-source.zip -d .
+      - name: Extract source
+        run: unzip MMEBAssetReader-alpha01-source.zip -d .
 
-  - name: Fix JVM target
-    run: |
-      python3 - <<'PY'
-      from pathlib import Path
+      - name: Fix JVM target
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
 
-      p = Path("MMEBAssetReader/app/build.gradle.kts")
-      s = p.read_text()
+          p = Path("MMEBAssetReader/app/build.gradle.kts")
+          s = p.read_text()
 
-      config = """
-          compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-          }
+          config = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
 
-          kotlinOptions {
-              jvmTarget = "17"
-          }
-      """
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
 
-      if "jvmTarget = \"17\"" not in s:
-          s = s.replace("android {", "android {" + config, 1)
+          if 'jvmTarget = "17"' not in s:
+              s = s.replace("android {", "android {" + config, 1)
 
-      p.write_text(s)
-      PY
+          p.write_text(s)
+          PY
 
-  - name: Build APK
-    uses: gradle/gradle-build-action@v3
-    with:
-      gradle-version: '8.9'
-      build-root-directory: MMEBAssetReader
-      arguments: assembleDebug
+      - name: Build APK
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: '8.9'
+          build-root-directory: MMEBAssetReader
+          arguments: assembleDebug
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: MMEB-AssetReader-APK
-      path: MMEBAssetReader/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MMEB-AssetReader-APK
+          path: MMEBAssetReader/app/build/outputs/apk/debug/app-debug.apk
